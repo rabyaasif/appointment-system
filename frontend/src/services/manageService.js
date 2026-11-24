@@ -1,7 +1,8 @@
 import { apiRequest } from './api'
 
-export function getManagedAppointments() {
-  return apiRequest('/manage/appointments')
+export function getManagedAppointments(params = {}) {
+  const query = new URLSearchParams(params).toString()
+  return apiRequest(`/manage/appointments${query ? `?${query}` : ''}`)
 }
 
 export function updateAppointmentStatus(id, status) {

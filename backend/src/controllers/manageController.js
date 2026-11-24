@@ -12,7 +12,7 @@ const ALLOWED_TRANSITIONS = {
 }
 
 export async function listAppointments(req, res) {
-  const { status, date } = req.query
+  const { status, date, from, to, doctorId } = req.query
   const conditions = []
   const params = []
 
@@ -30,6 +30,23 @@ export async function listAppointments(req, res) {
     params.push(date)
   }
 
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/
+  if (typeof from === 'string' && datePattern.test(from)) {
+    conditions.push('a.appointment_date >= ?')
+    params.push(from)
+  }
+  if (typeof to === 'string' && datePattern.test(to)) {
+    conditions.push('a.appointment_date <= ?')
+    params.push(to)
+  }
+
+  // Sirf admin kisi bhi doctor ka filter laga sakta hai, doctor ko to apni hi nazar aati hain
+  const wantedDoctor = Number(doctorId)
+  if (req.user.role === 'admin' && Number.isInteger(wantedDoctor) && wantedDoctor > 0) {
+    conditions.push('a.doctor_id = ?')
+    params.push(wantedDoctor)
+  }
+
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
 
   const [rows] = await pool.execute(
@@ -41,6 +58,9 @@ export async function listAppointments(req, res) {
             s.name AS service,
             DATE_FORMAT(a.appointment_date, '%Y-%m-%d') AS date,
             TIME_FORMAT(a.start_time, '%h:%i %p') AS time,
+                        TIME_FORMAT(a.start_time, '%H:%i') AS startTime,
+            TIME_FORMAT(a.end_time, '%H:%i') AS endTime,
+            a.doctor_id AS doctorId,
             s.price,
             a.status
      FROM appointments a

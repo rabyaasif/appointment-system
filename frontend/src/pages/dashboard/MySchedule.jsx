@@ -138,7 +138,7 @@ function MySchedule() {
                       aria-checked={row.enabled}
                       aria-label={`${name} available`}
                       onClick={() => updateRow(day, { enabled: !row.enabled })}
-                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${row.enabled ? 'bg-linear-to-r from-primary-600 to-secodary-600' : 'bg-slate-200'
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${row.enabled ? 'bg-linear-to-r from-primary-600 to-secondary-600' : 'bg-slate-200'
                         }`}
                     >
                       <span

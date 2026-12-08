@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Card from '../../components/ui/Card'
+import { ArrowRight, Calendar, CalendarPlus, CheckCircle2, Clock, Stethoscope } from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
 import Button from '../../components/ui/Button'
+import Card from '../../components/ui/Card'
+import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useAuth } from '../../hooks/useAuth'
 import { getMyAppointments } from '../../services/appointmentService'
@@ -43,7 +46,6 @@ function Overview() {
   }, [])
 
   const today = todayKey()
-  // API nayi se purani order mein deti hai, upcoming ko aane wali date ke hisaab se ulta karte hain
   const upcoming = appointments
     .filter((a) => (a.status === 'pending' || a.status === 'confirmed') && a.date >= today)
     .reverse()
@@ -53,118 +55,195 @@ function Overview() {
     {
       label: 'Upcoming',
       value: upcoming.length,
-      icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
-      gradient: 'from-primary-500 to-secondary-500',
-      glow: 'shadow-primary-500/30',
+      icon: Calendar,
+      soft: 'bg-primary-50 text-primary-600',
     },
     {
       label: 'Completed',
       value: appointments.filter((a) => a.status === 'completed').length,
-      icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
-      gradient: 'from-success-500 to-success-600',
-      glow: 'shadow-success-500/30',
+      icon: CheckCircle2,
+      soft: 'bg-success-50 text-success-600',
     },
     {
       label: 'Pending',
       value: appointments.filter((a) => a.status === 'pending').length,
-      icon: 'M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z',
-      gradient: 'from-warning-500 to-warning-600',
-      glow: 'shadow-warning-500/30',
+      icon: Clock,
+      soft: 'bg-warning-50 text-warning-600',
     },
   ]
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <section className="relative overflow-hidden rounded-3xl gradient-hero p-6 text-white shadow-xl shadow-primary-600/20">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10" />
-        <div className="pointer-events-none absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-white/10" />
+    <div>
+      <PageHeader
+        title={`${getGreeting()}, ${firstName}`}
+        subtitle={
+          isLoading
+            ? 'Loading your appointment summary...'
+            : upcoming.length > 0
+              ? `You have ${upcoming.length} upcoming ${upcoming.length === 1 ? 'appointment' : 'appointments'}.`
+              : 'Ready to schedule your next clinic visit?'
+        }
+      >
+        <div className="flex flex-wrap gap-2.5">
+          <Button as={Link} to="/dashboard/services" variant="secondary" size="sm">
+            <Stethoscope className="h-4 w-4" />
+            Browse Services
+          </Button>
+          <Button as={Link} to="/dashboard/book" size="sm">
+            <CalendarPlus className="h-4 w-4" />
+            Book Appointment
+          </Button>
+        </div>
+      </PageHeader>
 
-        <div className="relative flex flex-wrap items-center justify-between gap-5">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">
-              {getGreeting()}, {firstName}
-            </h1>
-            <p className="mt-1.5 max-w-md text-sm text-white/80">
-              {isLoading
-                ? 'Loading your appointments...'
-                : upcoming.length > 0
-                  ? `You have ${upcoming.length} upcoming ${upcoming.length === 1 ? 'appointment' : 'appointments'}.`
-                  : 'You have no upcoming appointments. Book one in a few clicks.'}
-            </p>
+      <div className="mt-5 grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-8">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {stats.map((stat) => {
+              const Icon = stat.icon
+              return (
+                <Card key={stat.label} padding="sm" interactive className="flex items-center gap-3.5">
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${stat.soft}`}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-extrabold leading-none text-slate-900">
+                      {isLoading ? '–' : stat.value}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-slate-500">{stat.label}</p>
+                  </div>
+                </Card>
+              )
+            })}
           </div>
 
-          {next && (
-            <div className="rounded-2xl bg-white/15 px-5 py-3 ring-1 ring-white/25 backdrop-blur">
-              <p className="text-xs font-medium uppercase tracking-wider text-white/70">Next appointment</p>
-              <p className="mt-0.5 text-xl font-bold">{next.time}</p>
-              <p className="text-xs text-white/80">
-                {formatDate(next.date)} · {next.doctor}
-              </p>
+          <Card as="section" padding="none">
+            <div className="flex items-center justify-between border-b border-accent-200 px-6 py-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Upcoming Schedule</h2>
+                <p className="text-xs text-slate-500">Your next pending and confirmed visits</p>
+              </div>
+              <Link
+                to="/dashboard/appointments"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline"
+              >
+                View all
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          )}
-        </div>
-      </section>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        {stats.map((stat) => (
-          <Card
-            key={stat.label}
-            padding="sm"
-            interactive
-            className="flex items-center gap-4 hover:-translate-y-0.5"
-          >
-            <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-lg ${stat.gradient} ${stat.glow}`}>
-              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d={stat.icon} />
-              </svg>
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold leading-none text-slate-900">{isLoading ? '–' : stat.value}</p>
-              <p className="mt-1 text-sm font-medium text-slate-500">{stat.label}</p>
+            {isLoading ? (
+              <div className="space-y-3 p-5">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} variant="block" className="h-16" />
+                ))}
+              </div>
+            ) : loadError ? (
+              <p className="px-6 py-8 text-center text-sm text-danger-600">{loadError}</p>
+            ) : upcoming.length === 0 ? (
+              <div className="px-6 py-10 text-center">
+                <p className="text-sm text-slate-500">No upcoming appointments booked yet.</p>
+                <Button as={Link} to="/dashboard/book" className="mt-4">
+                  Book Appointment
+                </Button>
+              </div>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {upcoming.slice(0, 5).map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-center gap-4 px-6 py-4 transition-colors hover:bg-surface-50">
+                    <Avatar name={item.doctor} size="sm" />
+
+                    <div className="min-w-0 flex-1 basis-36">
+                      <p className="truncate text-sm font-bold text-slate-800">{item.service}</p>
+                      <p className="truncate text-xs text-slate-500">with {item.doctor}</p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-slate-700">{formatDate(item.date)}</p>
+                      <p className="text-xs text-slate-500">{item.time}</p>
+                    </div>
+
+                    <StatusBadge status={item.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        <div className="space-y-4 lg:col-span-4">
+          <section className="gradient-hero relative overflow-hidden rounded-2xl p-5 text-white shadow-lg shadow-primary-900/15">
+            <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-white/10" />
+            <div className="pointer-events-none absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-white/10" />
+
+            <p className="relative text-xs font-semibold uppercase tracking-wider text-white/75">
+              Next Appointment
+            </p>
+
+            {isLoading ? (
+              <div className="relative mt-4 h-24 animate-pulse rounded-xl bg-white/15" />
+            ) : next ? (
+              <div className="relative mt-3">
+                <p className="text-2xl font-extrabold">{next.time}</p>
+                <p className="mt-0.5 text-sm font-medium text-white/85">{formatDate(next.date)}</p>
+
+                <div className="mt-4 rounded-xl bg-white/15 p-3 ring-1 ring-white/20 backdrop-blur">
+                  <p className="truncate text-sm font-bold">{next.service}</p>
+                  <p className="truncate text-xs text-white/80">with {next.doctor}</p>
+                </div>
+
+                <Button
+                  as={Link}
+                  to="/dashboard/appointments"
+                  variant="on-dark"
+                  size="sm"
+                  fullWidth
+                  className="mt-4"
+                >
+                  Manage Visit
+                </Button>
+              </div>
+            ) : (
+              <div className="relative mt-3">
+                <p className="text-lg font-bold">No visits scheduled</p>
+                <p className="mt-1 text-sm text-white/80">
+                  Pick a clinic service and reserve a time slot in under a minute.
+                </p>
+                <Button as={Link} to="/dashboard/book" variant="on-dark" size="sm" fullWidth className="mt-4">
+                  Book Now
+                </Button>
+              </div>
+            )}
+          </section>
+
+          <Card>
+            <h2 className="text-sm font-bold text-slate-900">Quick Links</h2>
+            <div className="mt-3 space-y-2">
+              <Link
+                to="/dashboard/services"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-surface-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+              >
+                Explore All Services
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/dashboard/book"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-surface-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+              >
+                New Booking
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/dashboard/appointments"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-surface-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+              >
+                Appointment History
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           </Card>
-        ))}
-      </div>
-
-      <Card as="section" padding="none" className="mt-4">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h2 className="text-base font-bold text-slate-900">Upcoming Appointments</h2>
-          <Link to="/dashboard/appointments" className="text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline">
-            View all
-          </Link>
         </div>
-
-        {loadError ? (
-          <p className="px-6 py-8 text-center text-sm text-danger-600">{loadError}</p>
-        ) : !isLoading && upcoming.length === 0 ? (
-          <div className="px-6 py-8 text-center">
-            <p className="text-sm text-slate-500">Nothing booked yet.</p>
-            <Button as={Link} to="/dashboard/book" className="mt-3">
-              Book Appointment
-            </Button>
-          </div>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {upcoming.slice(0, 5).map((item) => (
-              <li key={item.id} className="flex items-center gap-4 px-6 py-3.5 transition-colors hover:bg-slate-50">
-                <Avatar name={item.doctor} size="sm" />
-
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-800">{item.service}</p>
-                  <p className="truncate text-xs text-slate-500">with {item.doctor}</p>
-                </div>
-
-                <div className="hidden text-right sm:block">
-                  <p className="text-sm font-medium text-slate-700">{formatDate(item.date)}</p>
-                  <p className="text-xs text-slate-500">{item.time}</p>
-                </div>
-
-                <StatusBadge status={item.status} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      </div>
     </div>
   )
 }

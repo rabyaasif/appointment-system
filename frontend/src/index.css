@@ -4,42 +4,50 @@
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 
-  /* primary (Dusty Grape): main actions, links, focus rings, sidebar */
-  --color-primary-50: #eef0f5;
-  --color-primary-100: #d8dae3;
-  --color-primary-200: #b1b4c8;
-  --color-primary-500: #4a4e69;
-  --color-primary-600: #3b3e54;
-  --color-primary-700: #2c2f3f;
-  --color-primary-900: #22223b;
-  --color-primary-950: #0d0d17;
+  /* primary (Clinical Teal): main actions, links, focus rings, sidebar */
+  --color-primary-50: #effaf8;
+  --color-primary-100: #d5f2ed;
+  --color-primary-200: #aae4db;
+  --color-primary-500: #0f766e;
+  --color-primary-600: #115e59;
+  --color-primary-700: #134e4a;
+  --color-primary-900: #0f3533;
+  --color-primary-950: #071e1d;
 
-  /* secondary (Lilac Ash): second color in gradients, muted elements */
-  --color-secondary-50: #f6f4f5;
-  --color-secondary-100: #ebe8ea;
-  --color-secondary-200: #d7d2d6;
-  --color-secondary-300: #9a8c98;
-  --color-secondary-500: #7d6f7b;
-  --color-secondary-600: #5e535c;
-  --color-secondary-700: #3f383e;
+  /* secondary (Ocean Slate): second color in gradients, muted elements */
+  --color-secondary-50: #f2f7f9;
+  --color-secondary-100: #e1ecef;
+  --color-secondary-200: #c3d8df;
+  --color-secondary-300: #6b8794;
+  --color-secondary-500: #2c5e70;
+  --color-secondary-600: #224b59;
+  --color-secondary-700: #193843;
 
-  /* accent (Almond Silk): highlights */
-  --color-accent-50: #faf6f5;
-  --color-accent-100: #f4efed;
-  --color-accent-200: #e9dedc;
-  --color-accent-300: #c9ada7;
-  --color-accent-500: #895d54;
-  --color-accent-600: #5b3e38;
-  --color-accent-700: #2e1f1c;
+  /* accent (Aqua Mint): highlights, borders, category accents */
+  --color-accent-50: #ecfeff;
+  --color-accent-100: #e2efed;
+  --color-accent-200: #cbe0dd;
+  --color-accent-300: #2dd4bf;
+  --color-accent-500: #0891b2;
+  --color-accent-600: #0e7490;
+  --color-accent-700: #155e75;
 
-  /* surface (Parchment): page and card background */
-  --color-surface-50: #faf6f4;
-  --color-surface-100: #f2e9e4;
+  /* surface (Cool Mist): page and neumorphic auth card background */
+  --color-surface-50: #f7faf9;
+  --color-surface-100: #edf2f4;
 
   /* soft (neumorphic) shadows: login, signup and OTP pages only */
-  --shadow-soft: 8px 8px 16px #d4c7bf, -8px -8px 16px #ffffff;
-  --shadow-soft-sm: 4px 4px 8px #d4c7bf, -4px -4px 8px #ffffff;
-  --shadow-soft-inset: inset 4px 4px 8px #d4c7bf, inset -4px -4px 8px #ffffff;
+  --shadow-soft: 8px 8px 16px #cdd7db, -8px -8px 16px #ffffff;
+  --shadow-soft-sm: 4px 4px 8px #cdd7db, -4px -4px 8px #ffffff;
+  --shadow-soft-inset: inset 4px 4px 8px #cdd7db, inset -4px -4px 8px #ffffff;
+
+  /* success (emerald): confirmed, success messages */
+  --color-success-50: #ecfdf5;
+  --color-success-100: #d1fae5;
+  --color-success-200: #a7f3d0;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
 
   /* warning (amber): pending, cautions */
   --color-warning-50: #fffbeb;

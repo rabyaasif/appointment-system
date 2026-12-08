@@ -397,30 +397,30 @@ The sidebar can be collapsed to icons only with the round button on its edge. Th
 
 ## 5. New theme (branch `new-theme`)
 
-Source: a template with a soft (neumorphic) split-screen login and signup, and the palette below.
+Source: **Medical Teal & Slate** healthcare palette with soft (neumorphic) split-screen landing, login, signup, and OTP pages.
 
 ### 5.1 Source palette
 
 | Name | Hex | Role |
 |---|---|---|
-| Space Indigo | `#22223b` | darkest color, text and sidebar |
-| Dusty Grape | `#4a4e69` | main brand color |
-| Lilac Ash | `#9a8c98` | secondary, muted elements |
-| Almond Silk | `#c9ada7` | accent, highlights |
-| Parchment | `#f2e9e4` | page and card background |
+| Deep Pine Teal | `#0f3533` | darkest color, auth headings and sidebar |
+| Clinical Teal | `#0f766e` | main brand color |
+| Ocean Slate | `#2c5e70` | secondary, gradient pairs and muted elements |
+| Aqua Mint | `#0891b2` / `#2dd4bf` | accent, highlights and borders |
+| Cool Mist | `#edf2f4` | page and neumorphic card background |
 
 ### 5.2 Token mapping
 
 | Token | Source color | Used for |
 |---|---|---|
-| `primary` | Dusty Grape | main actions, focus rings, links |
-| `secondary` | Lilac Ash | second color in gradients, muted elements |
-| `accent` | Almond Silk | highlights and call-to-action |
-| `surface` | Parchment | page and card background on the auth pages |
-| `success`, `warning`, `info`, `danger` | unchanged | the palette has no status colors, so these stay |
+| `primary` | Clinical Teal (`#0f766e`) | main actions, focus rings, links, sidebar |
+| `secondary` | Ocean Slate (`#2c5e70`) | second color in gradients, muted elements |
+| `accent` | Aqua Mint (`#0891b2`, `#2dd4bf`, `#cbe0dd`) | highlights, borders, and call-to-action glows |
+| `surface` | Cool Mist (`#edf2f4`) | page and card background on auth and dashboard surfaces |
+| `success`, `warning`, `info`, `danger` | emerald, amber, sky, rose | semantic status colors (`success` added to `index.css`) |
 
 ### 5.3 Rules
 
-- Text on Lilac Ash or Almond Silk is always Space Indigo. White text on them has too little contrast.
-- Lilac Ash is for decoration and placeholders only, not for body text.
-- Soft (neumorphic) shadows are used on the login, signup and OTP pages only.
+- Keep body text in `slate-800` / `primary-900` for high contrast on `surface-100` and white cards.
+- `secondary-300` (`#6b8794`) is for muted placeholders on `surface-100`, not for primary body text.
+- Soft (neumorphic) shadows (`shadow-soft*`) are used on the home, login, signup and OTP pages only.

@@ -1,6 +1,6 @@
 import { WEEKDAYS, toKey, timeToMinutes, to12h, hourLabel } from '../../utils/calendar'
 
-const HOUR_HEIGHT = 56
+const HOUR_HEIGHT = 60
 
 // Status ke rang (DESIGN_SYSTEM.md, section 2.2)
 const blockStyles = {
@@ -29,9 +29,9 @@ function WeekCalendar({ days, appointments, onSelect, startHour = 8, endHour = 1
   const topOf = (minutes) => ((minutes - firstHour * 60) / 60) * HOUR_HEIGHT
 
   return (
-    <div className="max-h-130 overflow-auto">
+    <div className="overflow-x-auto">
       <div className="min-w-180">
-        <div className="sticky top-0 z-20 flex border-b border-accent-200 bg-white">
+        <div className="flex border-b border-accent-200 bg-white">
           <div className="w-14 shrink-0" />
           {days.map((day) => {
             const isToday = toKey(day) === todayKey
@@ -91,6 +91,7 @@ function WeekCalendar({ days, appointments, onSelect, startHour = 8, endHour = 1
                   const end = timeToMinutes(item.endTime)
                   const top = topOf(start)
                   const height = topOf(end) - top
+                  const compact = height < 44
 
                   return (
                     <button
@@ -101,10 +102,16 @@ function WeekCalendar({ days, appointments, onSelect, startHour = 8, endHour = 1
                       className={`absolute inset-x-1 overflow-hidden rounded-lg border-l-4 px-2 py-0.5 text-left transition-shadow duration-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 ${blockStyles[item.status]}`}
                       style={{ top: top + 1, height: height - 2 }}
                     >
-                      <p className="truncate text-xs font-semibold text-slate-800">{item.patient}</p>
-                      <p className="truncate text-xs text-slate-500">
-                        {to12h(item.startTime)} - {to12h(item.endTime)}
-                      </p>
+                      {compact ? (
+                        <p className="truncate text-xs font-semibold text-slate-800">
+                          {item.patient} <span className="font-normal text-slate-500">· {to12h(item.startTime)}</span>
+                        </p>
+                      ) : (
+                        <>
+                          <p className="truncate text-xs font-semibold text-slate-800">{item.patient}</p>
+                          <p className="truncate text-xs text-slate-500">{to12h(item.startTime)}</p>
+                        </>
+                      )}
                     </button>
                   )
                 })}

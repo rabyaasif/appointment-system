@@ -1,22 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight, Clock } from 'lucide-react'
+import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import Skeleton from '../../components/ui/Skeleton'
 import PageHeader from '../../components/ui/PageHeader'
-import Tabs from '../../components/ui/Tabs'
 import SearchInput from '../../components/ui/SearchInput'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
 import { categories, categoryMeta } from '../../data/services'
 import { getServices } from '../../services/serviceService'
-
-function Icon({ path, className = 'h-5 w-5' }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d={path} />
-    </svg>
-  )
-}
-
-const clockIcon = 'M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z'
 
 function Services() {
   const [services, setServices] = useState([])
@@ -44,25 +36,35 @@ function Services() {
     }
   }, [])
 
+  const countFor = (cat) =>
+    cat === 'All' ? services.length : services.filter((s) => s.category === cat).length
+
   const filtered = services.filter((service) => {
     const matchCategory = category === 'All' || service.category === category
-    const text = `${service.name} ${service.description}`.toLowerCase()
+    const text = `${service.name} ${service.description} ${service.category}`.toLowerCase()
     const matchSearch = text.includes(search.trim().toLowerCase())
     return matchCategory && matchSearch
   })
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader title="Our Services" subtitle="Choose a service and book your slot in a few clicks.">
+    <div>
+      <PageHeader title="Clinic Services" subtitle="Browse consultations, compare fees, and book your slot.">
         <SearchInput value={search} onChange={setSearch} placeholder="Search services..." />
       </PageHeader>
 
-      <Tabs items={categories} active={category} onChange={setCategory} className="mt-4" />
+      <Tabs
+        items={categories}
+        active={category}
+        onChange={setCategory}
+        getCount={isLoading ? undefined : countFor}
+        className="mt-4"
+      />
 
       {isLoading ? (
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-44" />))}
+            <Skeleton key={i} className="h-52" />
+          ))}
         </div>
       ) : loadError ? (
         <div className="mt-6 rounded-2xl border border-danger-200 bg-danger-50 p-8 text-center text-sm text-danger-600">
@@ -73,44 +75,51 @@ function Services() {
           No services found. Try a different search or category.
         </div>
       ) : (
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((service) => {
             const meta = categoryMeta[service.category] ?? categoryMeta.General
             return (
-              <Card key={service.id} interactive className="flex flex-col hover:-translate-y-1">
-                <div className="flex items-start justify-between">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${meta.soft}`}>
-                    <Icon path={meta.icon} />
+              <Card
+                key={service.id}
+                padding="none"
+                interactive
+                className="flex flex-col overflow-hidden hover:-translate-y-0.5"
+              >
+                <div className={`h-1.5 w-full bg-linear-to-r ${meta.gradient}`} />
+
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${meta.soft}`}>
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d={meta.icon} />
+                      </svg>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${meta.badge}`}>
+                      {service.category}
+                    </span>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${meta.badge}`}>
-                    {service.category}
-                  </span>
+
+                  <h3 className="mt-3.5 text-base font-bold text-slate-900">{service.name}</h3>
+                  <p className="mt-1 line-clamp-2 text-sm text-slate-500">{service.description}</p>
+
+                  <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <Clock className="h-3.5 w-3.5 text-slate-400" />
+                    <span>{service.duration} minutes session</span>
+                  </div>
                 </div>
 
-                <h3 className="mt-3 text-base font-bold text-slate-900">{service.name}</h3>
-                <p className="mt-1 line-clamp-2 text-sm text-slate-500">{service.description}</p>
-
-                <div className="mt-auto flex items-center justify-between pt-4">
+                <div className="flex items-center justify-between border-t border-slate-100 bg-surface-50 px-5 py-3.5">
                   <div>
-                    <p className="text-lg font-extrabold leading-none text-slate-900">
+                    <p className="text-xs text-slate-500">Fee</p>
+                    <p className="text-base font-extrabold leading-tight text-slate-900">
                       Rs {service.price.toLocaleString()}
-                    </p>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                      <Icon path={clockIcon} className="h-3.5 w-3.5" />
-                      {service.duration} min
                     </p>
                   </div>
 
-                  <Link
-                    to={`/dashboard/book?service=${service.id}`}
-                    className={`group flex h-10 items-center gap-1.5 rounded-xl bg-linear-to-r px-5 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl hover:brightness-110 active:scale-[0.97] ${meta.gradient} ${meta.glow}`}
-                  >
+                  <Button as={Link} to={`/dashboard/book?service=${service.id}`} size="sm">
                     Book
-                    <Icon
-                      path="M5 12h14m-6-6l6 6-6 6"
-                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                    />
-                  </Link>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
               </Card>
             )

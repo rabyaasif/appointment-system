@@ -378,9 +378,9 @@ A dropdown with a label. Options are passed as children.
 | `hideLabel` | `true`, `false` | `false` (label stays available to screen readers) |
 | `className` | string | |
 
-### Sidebar
+### Navigation (`DashboardLayout`)
 
-The sidebar can be collapsed to icons only with the round button on its edge. The choice is remembered in the browser (`localStorage`, key `sidebar-collapsed`). On small screens the sidebar opens as a drawer and is always expanded.
+The dashboard uses a sticky horizontal top navigation bar (`h-16`) with pill links on desktop (`lg+`) and a collapsible dropdown menu on smaller screens, keeping the user pill, role label, and quick-book CTA accessible at the top.
 
 ## 4. Audit result (before and after)
 
@@ -397,13 +397,13 @@ The sidebar can be collapsed to icons only with the round button on its edge. Th
 
 ## 5. New theme (branch `new-theme`)
 
-Source: **Medical Teal & Slate** healthcare palette with soft (neumorphic) split-screen landing, login, signup, and OTP pages.
+Source: **Medical Teal & Slate** healthcare palette with a top-navbar dashboard shell, full landing page, card-grid management screens, and soft (neumorphic) split-screen login, signup, and OTP pages.
 
 ### 5.1 Source palette
 
 | Name | Hex | Role |
 |---|---|---|
-| Deep Pine Teal | `#0f3533` | darkest color, auth headings and sidebar |
+| Deep Pine Teal | `#0f3533` | darkest color, auth headings and gradient accents |
 | Clinical Teal | `#0f766e` | main brand color |
 | Ocean Slate | `#2c5e70` | secondary, gradient pairs and muted elements |
 | Aqua Mint | `#0891b2` / `#2dd4bf` | accent, highlights and borders |
@@ -413,7 +413,7 @@ Source: **Medical Teal & Slate** healthcare palette with soft (neumorphic) split
 
 | Token | Source color | Used for |
 |---|---|---|
-| `primary` | Clinical Teal (`#0f766e`) | main actions, focus rings, links, sidebar |
+| `primary` | Clinical Teal (`#0f766e`) | main actions, focus rings, links, active nav pills |
 | `secondary` | Ocean Slate (`#2c5e70`) | second color in gradients, muted elements |
 | `accent` | Aqua Mint (`#0891b2`, `#2dd4bf`, `#cbe0dd`) | highlights, borders, and call-to-action glows |
 | `surface` | Cool Mist (`#edf2f4`) | page and card background on auth and dashboard surfaces |
@@ -423,4 +423,4 @@ Source: **Medical Teal & Slate** healthcare palette with soft (neumorphic) split
 
 - Keep body text in `slate-800` / `primary-900` for high contrast on `surface-100` and white cards.
 - `secondary-300` (`#6b8794`) is for muted placeholders on `surface-100`, not for primary body text.
-- Soft (neumorphic) shadows (`shadow-soft*`) are used on the home, login, signup and OTP pages only.
+- Soft (neumorphic) shadows (`shadow-soft*`) are used on the login, signup and OTP pages only.

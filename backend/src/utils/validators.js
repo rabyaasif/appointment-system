@@ -64,16 +64,11 @@ export function validateService(body = {}) {
 }
 
 
-export function validateDoctor(body = {}) {
+export function validateDoctorFields({ name, phone, specialty } = {}) {
   const errors = {}
-  const { name, email, phone, specialty, password } = body
 
   if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) {
     errors.name = 'Name must be 2 to 100 characters'
-  }
-
-  if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim()) || email.trim().length > 150) {
-    errors.email = 'Enter a valid email address'
   }
 
   if (!PHONE_REGEX.test(cleanPhone(phone))) {
@@ -82,6 +77,17 @@ export function validateDoctor(body = {}) {
 
   if (typeof specialty !== 'string' || specialty.trim().length < 2 || specialty.trim().length > 100) {
     errors.specialty = 'Specialty must be 2 to 100 characters'
+  }
+
+  return errors
+}
+
+export function validateDoctor(body = {}) {
+  const errors = validateDoctorFields(body)
+  const { email, password } = body
+
+  if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim()) || email.trim().length > 150) {
+    errors.email = 'Enter a valid email address'
   }
 
   if (typeof password !== 'string' || password.length < 8) {

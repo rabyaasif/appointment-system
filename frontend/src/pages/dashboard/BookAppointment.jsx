@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import SelectField from '../../components/ui/SelectField'
+import { Check, Clock } from 'lucide-react'
+import Avatar from '../../components/ui/Avatar'
+import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import Skeleton from '../../components/ui/Skeleton'
 import PageHeader from '../../components/ui/PageHeader'
-import { getServices, getServiceDoctors, getSlots } from '../../services/serviceService'
+import SelectField from '../../components/ui/SelectField'
+import Skeleton from '../../components/ui/Skeleton'
 import { createAppointment } from '../../services/appointmentService'
+import { getServiceDoctors, getServices, getSlots } from '../../services/serviceService'
 
 function toKey(date) {
   const year = date.getFullYear()
@@ -27,20 +30,6 @@ function getNextDays(count) {
       full: date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }),
     }
   })
-}
-
-function StepTitle({ number, children, right }) {
-  return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2.5">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-linear-to-br from-primary-600 to-secondary-600 text-xs font-bold text-white">
-          {number}
-        </span>
-        <h2 className="text-sm font-bold text-slate-900">{children}</h2>
-      </div>
-      {right}
-    </div>
-  )
 }
 
 function SummaryRow({ label, value }) {
@@ -75,7 +64,6 @@ function BookAppointment() {
   const [bookError, setBookError] = useState('')
   const [booked, setBooked] = useState(null)
 
-  // Services ki list
   useEffect(() => {
     let cancelled = false
 
@@ -95,7 +83,6 @@ function BookAppointment() {
     }
   }, [])
 
-  // Chuni hui service ke doctors
   useEffect(() => {
     if (!serviceId) return
     let cancelled = false
@@ -113,7 +100,6 @@ function BookAppointment() {
     }
   }, [serviceId])
 
-  // Doctor aur date ke free slots
   const slotsKey = serviceId && doctorId ? `${serviceId}|${doctorId}|${dateKey}|${refreshCount}` : ''
 
   useEffect(() => {
@@ -154,8 +140,8 @@ function BookAppointment() {
     setBookError('')
   }
 
-  const handleDoctorChange = (e) => {
-    setDoctorId(e.target.value)
+  const handleDoctorSelect = (id) => {
+    setDoctorId(String(id))
     setSlot('')
     setBookError('')
   }
@@ -186,7 +172,6 @@ function BookAppointment() {
       })
     } catch (error) {
       setBookError(error.message)
-      // Slot kisi aur ne le liya: slots dobara load karo
       if (error.status === 409) {
         setSlot('')
         setRefreshCount((count) => count + 1)
@@ -207,18 +192,16 @@ function BookAppointment() {
 
   if (booked) {
     return (
-      <div className="mx-auto mt-4 flex max-w-md flex-col items-center rounded-3xl border border-slate-200/70 bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto mt-6 flex max-w-md flex-col items-center rounded-3xl border border-slate-200/70 bg-white p-8 text-center shadow-sm">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-linear-to-br from-success-500 to-success-600 text-white shadow-lg shadow-success-500/30">
-          <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 13l4 4L19 7" />
-          </svg>
+          <Check className="h-8 w-8" />
         </div>
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-900">Appointment Requested</h1>
         <p className="mt-1.5 text-sm text-slate-500">
           Your request is sent. It will show as Pending until the doctor confirms it.
         </p>
 
-        <dl className="mt-5 w-full divide-y divide-slate-100 rounded-2xl bg-slate-50 px-5 py-1 text-sm">
+        <dl className="mt-5 w-full divide-y divide-slate-100 rounded-2xl bg-surface-50 px-5 py-1 text-sm">
           <SummaryRow label="Service" value={booked.service.name} />
           <SummaryRow label="Doctor" value={booked.doctor.name} />
           <SummaryRow label="Date" value={booked.date} />
@@ -237,63 +220,162 @@ function BookAppointment() {
     )
   }
 
+  const steps = [
+    { number: 1, label: 'Service', done: Boolean(service), active: !service },
+    { number: 2, label: 'Doctor', done: Boolean(doctor), active: Boolean(service) && !doctor },
+    { number: 3, label: 'Date & Time', done: Boolean(selectedSlot), active: Boolean(doctor) },
+  ]
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader title="Book Appointment" subtitle="Pick a service, doctor, date and time." />
+    <div>
+      <PageHeader title="Book Appointment" subtitle="Follow the three steps below to reserve your visit." />
+
+      <Card padding="sm" className="mt-4">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {steps.map((step) => (
+            <div
+              key={step.number}
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 transition-colors ${
+                step.active
+                  ? 'bg-primary-50 ring-1 ring-primary-200'
+                  : step.done
+                    ? 'bg-success-50/70'
+                    : 'bg-surface-50'
+              }`}
+            >
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                  step.done
+                    ? 'bg-success-500 text-white'
+                    : step.active
+                      ? 'gradient-primary text-white'
+                      : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                {step.done ? <Check className="h-3.5 w-3.5" /> : step.number}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Step {step.number}</p>
+                <p className="truncate text-sm font-bold text-slate-800">{step.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {servicesError && (
-        <p className="mt-3 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-600">{servicesError}</p>
+        <p className="mt-4 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-600">{servicesError}</p>
       )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <Card as="section" className="space-y-4 lg:col-span-3">
-          <div>
-            <StepTitle number={1}>Service &amp; Doctor</StepTitle>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-8">
+          <Card as="section">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900">1. Choose Service</h2>
+              {service && (
+                <Badge variant="primary">
+                  {service.category} · {service.duration} min
+                </Badge>
+              )}
+            </div>
+
+            <div className="mt-3">
               <SelectField
-                label="Service"
+                label="Clinic Service"
                 name="service"
+                hideLabel
                 value={service ? serviceId : ''}
                 onChange={handleServiceChange}
                 disabled={servicesLoading}
               >
-                <option value="">{servicesLoading ? 'Loading services...' : 'Select service'}</option>
+                <option value="">{servicesLoading ? 'Loading services...' : 'Select a service'}</option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField
-                label="Doctor"
-                name="doctor"
-                value={doctor ? doctorId : ''}
-                onChange={handleDoctorChange}
-                disabled={!service || doctorsLoading}
-              >
-                <option value="">
-                  {!service ? 'Select a service first' : doctorsLoading ? 'Loading doctors...' : 'Select doctor'}
-                </option>
-                {doctors.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
+                    {s.name} — Rs {s.price.toLocaleString()} ({s.duration} min)
                   </option>
                 ))}
               </SelectField>
             </div>
-          </div>
+          </Card>
 
-          <div>
-            <StepTitle number={2}>Date</StepTitle>
+          <Card as="section">
+            <h2 className="text-base font-bold text-slate-900">2. Choose Doctor</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {service ? `Doctors offering ${service.name}` : 'Select a service first to view eligible doctors'}
+            </p>
+
+            <div className="mt-3">
+              {!service ? (
+                <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400">
+                  Choose a service above to pick your doctor
+                </div>
+              ) : doctorsLoading ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <Skeleton key={i} variant="block" className="h-18" />
+                  ))}
+                </div>
+              ) : doctors.length === 0 ? (
+                <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400">
+                  No doctors are currently assigned to this service.
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {doctors.map((d) => {
+                    const isSelected = String(d.id) === doctorId
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => handleDoctorSelect(d.id)}
+                        className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all duration-200 ${
+                          isSelected
+                            ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-500/20'
+                            : 'border-slate-200 bg-white hover:border-primary-200 hover:bg-surface-50'
+                        }`}
+                      >
+                        <Avatar name={d.name} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-slate-900">{d.name}</p>
+                          <p className="truncate text-xs text-slate-500">{d.specialty || 'Specialist'}</p>
+                        </div>
+                        {isSelected && (
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white">
+                            <Check className="h-3.5 w-3.5" />
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <Card as="section">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900">3. Date &amp; Time Slot</h2>
+              <div className="flex items-center gap-3 text-xs text-slate-500">
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full border border-slate-300 bg-white" /> Available
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-slate-200" /> Booked
+                </span>
+              </div>
+            </div>
+
             <div className="mt-3 grid grid-cols-7 gap-2">
               {dates.map((d) => (
                 <button
                   key={d.key}
+                  type="button"
                   onClick={() => handleDateChange(d.key)}
-                  className={`flex flex-col items-center rounded-xl py-2 transition-all duration-200 ${dateKey === d.key
-                    ? 'bg-linear-to-br from-primary-600 to-secondary-600 text-white shadow-lg shadow-primary-600/25'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-primary-500 hover:text-primary-600'
-                    }`}
+                  className={`flex flex-col items-center rounded-xl py-2.5 transition-all duration-200 ${
+                    dateKey === d.key
+                      ? 'gradient-primary text-white shadow-md shadow-primary-600/25'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-primary-500 hover:text-primary-600'
+                  }`}
                 >
                   <span className="text-xs font-medium opacity-80">{d.weekday}</span>
                   <span className="text-base font-bold leading-tight">{d.day}</span>
@@ -301,29 +383,11 @@ function BookAppointment() {
                 </button>
               ))}
             </div>
-          </div>
 
-          <div>
-            <StepTitle
-              number={3}
-              right={
-                <div className="flex items-center gap-3 text-xs text-slate-500">
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full border border-slate-300 bg-white" /> Available
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-slate-200" /> Booked
-                  </span>
-                </div>
-              }
-            >
-              Time
-            </StepTitle>
-
-            <div className="mt-3 min-h-40">
+            <div className="mt-4 min-h-36">
               {!doctor ? (
-                <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400">
-                  Select a service and doctor to see available slots
+                <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400">
+                  Pick a doctor to load open time slots
                 </div>
               ) : slotsLoading ? (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -332,11 +396,11 @@ function BookAppointment() {
                   ))}
                 </div>
               ) : slotsError ? (
-                <div className="flex h-40 items-center justify-center rounded-xl bg-danger-50 px-4 text-center text-sm text-danger-600">
+                <div className="flex h-36 items-center justify-center rounded-xl bg-danger-50 px-4 text-center text-sm text-danger-600">
                   {slotsError}
                 </div>
               ) : slots.length === 0 ? (
-                <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 text-center text-sm text-slate-400">
+                <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 text-center text-sm text-slate-400">
                   The doctor is not available on this day. Please pick another date.
                 </div>
               ) : (
@@ -344,14 +408,16 @@ function BookAppointment() {
                   {slots.map((s) => (
                     <button
                       key={s.time}
+                      type="button"
                       disabled={!s.available}
                       onClick={() => setSlot(s.time)}
-                      className={`h-9 rounded-lg text-xs font-semibold transition-all duration-200 ${slot === s.time
-                        ? 'bg-linear-to-r from-primary-600 to-secondary-600 text-white shadow-md shadow-primary-600/25'
-                        : !s.available
-                          ? 'cursor-not-allowed bg-slate-100 text-slate-300 line-through'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:border-primary-500 hover:text-primary-600'
-                        }`}
+                      className={`h-9 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                        slot === s.time
+                          ? 'gradient-primary text-white shadow-md shadow-primary-600/25'
+                          : !s.available
+                            ? 'cursor-not-allowed bg-slate-100 text-slate-300 line-through'
+                            : 'border border-slate-200 bg-white text-slate-700 hover:border-primary-500 hover:text-primary-600'
+                      }`}
                     >
                       {s.label}
                     </button>
@@ -359,37 +425,55 @@ function BookAppointment() {
                 </div>
               )}
             </div>
+          </Card>
+        </div>
+
+        <Card as="section" padding="none" className="overflow-hidden lg:sticky lg:top-24 lg:col-span-4">
+          <div className="gradient-hero px-5 py-4 text-white">
+            <p className="text-xs font-semibold uppercase tracking-wider text-white/75">Booking Receipt</p>
+            <h2 className="mt-0.5 text-base font-bold">Appointment Summary</h2>
           </div>
-        </Card>
 
-        <Card as="section" className="flex flex-col lg:col-span-2">
-          <h2 className="text-base font-bold text-slate-900">Appointment Summary</h2>
+          <div className="p-5">
+            <dl className="divide-y divide-slate-100 text-sm">
+              <SummaryRow label="Service" value={service?.name} />
+              <SummaryRow label="Doctor" value={doctor?.name} />
+              <SummaryRow label="Date" value={selectedDate.full} />
+              <SummaryRow label="Time" value={selectedSlot?.label} />
+              <SummaryRow
+                label="Duration"
+                value={
+                  service && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5 text-slate-400" />
+                      {service.duration} min
+                    </span>
+                  )
+                }
+              />
+            </dl>
 
-          <dl className="mt-2 divide-y divide-slate-100 text-sm">
-            <SummaryRow label="Service" value={service?.name} />
-            <SummaryRow label="Doctor" value={doctor?.name} />
-            <SummaryRow label="Date" value={selectedDate.full} />
-            <SummaryRow label="Time" value={selectedSlot?.label} />
-            <SummaryRow label="Duration" value={service && `${service.duration} min`} />
-          </dl>
-
-          <div className="mt-auto pt-4">
-            {bookError && <p className="mb-2 text-center text-xs text-danger-500">{bookError}</p>}
-            <div className="mb-3 flex items-center justify-between rounded-xl bg-primary-50 px-4 py-3">
+            <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-50 px-4 py-3">
               <span className="text-sm font-medium text-slate-600">Consultation Fee</span>
               <span className="text-lg font-extrabold text-primary-700">
                 {service ? `Rs ${service.price.toLocaleString()}` : '—'}
               </span>
             </div>
-            <Button fullWidth
-              type="button"
-              onClick={handleConfirm}
-              isLoading={isLoading}
-              loadingText="Confirming..."
-              disabled={!ready || isLoading}
-            >
-              Confirm Appointment
-            </Button>
+
+            {bookError && <p className="mt-3 text-center text-xs text-danger-500">{bookError}</p>}
+
+            <div className="mt-4">
+              <Button
+                fullWidth
+                type="button"
+                onClick={handleConfirm}
+                isLoading={isLoading}
+                loadingText="Confirming..."
+                disabled={!ready || isLoading}
+              >
+                Confirm Appointment
+              </Button>
+            </div>
           </div>
         </Card>
       </div>

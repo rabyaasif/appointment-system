@@ -1,19 +1,36 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Card from '../../components/ui/Card'
-import Skeleton from '../../components/ui/Skeleton'
-import PageHeader from '../../components/ui/PageHeader'
-import Tabs from '../../components/ui/Tabs'
+import { Clock } from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
-import Modal from '../../components/ui/Modal'
 import Button from '../../components/ui/Button'
-import StatusBadge from '../../components/ui/StatusBadge'
+import Card from '../../components/ui/Card'
 import IconButton from '../../components/ui/IconButton'
+import Modal from '../../components/ui/Modal'
+import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
+import StatusBadge from '../../components/ui/StatusBadge'
+import Tabs from '../../components/ui/Tabs'
 import { actionIcons } from '../../components/ui/icons'
-import { getMyAppointments, cancelAppointment } from '../../services/appointmentService'
-import { formatDate, capitalize } from '../../utils/format'
+import { cancelAppointment, getMyAppointments } from '../../services/appointmentService'
+import { capitalize, formatDate } from '../../utils/format'
 
 const tabs = ['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled']
+
+const statusBorder = {
+  pending: 'border-l-warning-500',
+  confirmed: 'border-l-success-500',
+  completed: 'border-l-info-500',
+  cancelled: 'border-l-danger-500',
+}
+
+function dateParts(iso) {
+  const d = new Date(`${iso}T00:00:00`)
+  return {
+    day: d.getDate(),
+    month: d.toLocaleDateString('en-US', { month: 'short' }),
+    weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),
+  }
+}
 
 function MyAppointments() {
   const [appointments, setAppointments] = useState([])
@@ -72,16 +89,21 @@ function MyAppointments() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader title="My Appointments" subtitle="Track, manage and cancel your bookings." />
+    <div>
+      <PageHeader title="My Appointments" subtitle="Track visit statuses, fees, and upcoming times.">
+        <Button as={Link} to="/dashboard/book" size="sm">
+          Book New Visit
+        </Button>
+      </PageHeader>
 
       <Tabs items={tabs} active={activeTab} onChange={setActiveTab} getCount={countFor} className="mt-4" />
+
       {isLoading ? (
-        <ul className="mt-5 space-y-3">
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton as="li" key={i} className="h-20" />
+            <Skeleton key={i} className="h-36" />
           ))}
-        </ul>
+        </div>
       ) : loadError ? (
         <div className="mt-5 rounded-2xl border border-danger-200 bg-danger-50 p-8 text-center text-sm text-danger-600">
           {loadError}
@@ -94,42 +116,61 @@ function MyAppointments() {
           </Button>
         </div>
       ) : (
-        <ul className="mt-5 space-y-3">
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
           {filtered.map((item) => {
             const canCancel = item.status === 'pending' || item.status === 'confirmed'
+            const parts = dateParts(item.date)
             return (
               <Card
-                as="li"
                 key={item.id}
-                padding="sm"
+                padding="md"
                 interactive
-                className="flex flex-wrap items-center gap-4"
+                className={`flex flex-col justify-between border-l-4 ${statusBorder[item.status] ?? 'border-l-primary-500'}`}
               >
-                <Avatar name={item.doctor} />
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-14 w-13 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-100 text-center">
+                      <span className="text-xs font-semibold uppercase text-slate-500">{parts.month}</span>
+                      <span className="text-lg font-extrabold leading-none text-primary-900">{parts.day}</span>
+                    </div>
 
-                <div className="min-w-0 flex-1 basis-40">
-                  <p className="truncate text-sm font-semibold text-slate-800">{item.service}</p>
-                  <p className="truncate text-xs text-slate-500">with {item.doctor}</p>
+                    <div className="min-w-0">
+                      <p className="truncate text-base font-bold text-slate-900">{item.service}</p>
+                      <div className="mt-1 flex items-center gap-2">
+                        <Avatar name={item.doctor} size="sm" className="h-6! w-6! text-xs!" />
+                        <p className="truncate text-xs font-medium text-slate-500">
+                          {item.doctor}
+                          {item.specialty ? ` · ${item.specialty}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <StatusBadge status={item.status} />
                 </div>
 
-                <div className="w-28">
-                  <p className="text-sm font-medium text-slate-700">{formatDate(item.date)}</p>
-                  <p className="text-xs text-slate-500">{item.time}</p>
-                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                      <Clock className="h-3.5 w-3.5 text-primary-500" />
+                      {parts.weekday}, {item.time}
+                    </span>
+                    <span className="font-bold text-slate-900">Rs {item.price.toLocaleString()}</span>
+                  </div>
 
-                <p className="w-20 text-sm font-bold text-slate-800">Rs {item.price.toLocaleString()}</p>
-
-                <StatusBadge status={item.status} className="w-28 justify-center" />
-
-                <div className="flex w-20 justify-end">
                   {canCancel && (
-                    <IconButton icon={actionIcons.xCircle} label="Cancel" variant="danger" onClick={() => openCancel(item)} />
+                    <IconButton
+                      icon={actionIcons.xCircle}
+                      label="Cancel appointment"
+                      variant="danger"
+                      onClick={() => openCancel(item)}
+                    />
                   )}
                 </div>
               </Card>
             )
           })}
-        </ul>
+        </div>
       )}
 
       {cancelTarget && (

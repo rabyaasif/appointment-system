@@ -4,11 +4,14 @@ import { ArrowRight, Banknote, Calendar, CheckCircle2, Clock } from 'lucide-reac
 import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Card from '../../components/ui/Card'
+import MiniCalendar from '../../components/ui/MiniCalendar'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useAuth } from '../../hooks/useAuth'
-import { getStats } from '../../services/manageService'
-import { capitalize } from '../../utils/format'
+import { getManagedAppointments, getStats } from '../../services/manageService'
+import { toKey } from '../../utils/calendar'
+import { capitalize, formatDate, todayKey } from '../../utils/format'
 
 const statusBars = {
   pending: 'bg-warning-500',
@@ -36,16 +39,22 @@ function ManageOverview() {
   const firstName = user.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]
   const displayName = isAdmin ? firstName : `Dr. ${firstName}`
 
+  const today = todayKey()
   const [stats, setStats] = useState(null)
+  const [appointments, setAppointments] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [month, setMonth] = useState(() => new Date())
+  const [selectedDateKey, setSelectedDateKey] = useState(today)
 
   useEffect(() => {
     let cancelled = false
 
-    getStats()
-      .then((data) => {
-        if (!cancelled) setStats(data.stats)
+    Promise.all([getStats(), getManagedAppointments()])
+      .then(([statsData, listData]) => {
+        if (cancelled) return
+        setStats(statsData.stats)
+        setAppointments(listData.appointments)
       })
       .catch((error) => {
         if (!cancelled) setLoadError(error.message)
@@ -58,6 +67,25 @@ function ManageOverview() {
       cancelled = true
     }
   }, [])
+
+  const markedKeys = new Set(
+    appointments.filter((a) => a.status !== 'cancelled').map((a) => a.date)
+  )
+
+  const daySchedule = appointments
+    .filter((a) => a.date === selectedDateKey && a.status !== 'cancelled')
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+
+  const handleDateSelect = (date) => {
+    setSelectedDateKey(toKey(date))
+    setMonth(date)
+  }
+
+  const goToToday = () => {
+    const now = new Date()
+    setSelectedDateKey(today)
+    setMonth(now)
+  }
 
   const cards = [
     {
@@ -92,6 +120,7 @@ function ManageOverview() {
 
   const statusTotal = stats ? Object.values(stats.byStatus).reduce((sum, n) => sum + n, 0) : 0
   const maxWeekTotal = Math.max(1, ...(stats?.week ?? []).map((d) => d.total))
+  const isTodaySelected = selectedDateKey === today
 
   return (
     <div>
@@ -134,25 +163,42 @@ function ManageOverview() {
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           <Card as="section" padding="none">
-            <div className="flex items-center justify-between border-b border-accent-200 px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent-200 px-6 py-4">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Today&apos;s Schedule</h2>
-                <p className="text-xs text-slate-500">Active bookings ordered by time</p>
+                <h2 className="text-base font-bold text-slate-900">
+                  {isTodaySelected ? "Today's Schedule" : `Schedule · ${formatDate(selectedDateKey)}`}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {isLoading
+                    ? 'Loading appointments...'
+                    : `${daySchedule.length} active ${daySchedule.length === 1 ? 'appointment' : 'appointments'}`}
+                </p>
               </div>
+
               <Link
-                to="/dashboard/manage-appointments"
+                to={`/dashboard/manage-appointments?date=${selectedDateKey}`}
                 className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline"
               >
-                Open calendar
+                Manage day
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            {stats && stats.todayList.length === 0 ? (
-              <p className="px-6 py-10 text-center text-sm text-slate-500">No appointments scheduled for today.</p>
+            {isLoading ? (
+              <div className="space-y-3 p-5">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} variant="block" className="h-14" />
+                ))}
+              </div>
+            ) : daySchedule.length === 0 ? (
+              <p className="px-6 py-10 text-center text-sm text-slate-500">
+                {isTodaySelected
+                  ? 'No appointments scheduled for today.'
+                  : `No appointments scheduled for ${formatDate(selectedDateKey)}.`}
+              </p>
             ) : (
               <ul className="divide-y divide-slate-100">
-                {(stats?.todayList ?? []).map((item) => (
+                {daySchedule.slice(0, 8).map((item) => (
                   <li key={item.id} className="flex items-center gap-4 px-6 py-3.5 transition-colors hover:bg-surface-50">
                     <Avatar name={item.patient} size="sm" />
 
@@ -213,6 +259,30 @@ function ManageOverview() {
 
         <div className="space-y-4 lg:col-span-5">
           <Card as="section">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Schedule Calendar
+              </p>
+              {!isTodaySelected && (
+                <button
+                  type="button"
+                  onClick={goToToday}
+                  className="text-xs font-semibold text-primary-600 hover:underline"
+                >
+                  Back to Today
+                </button>
+              )}
+            </div>
+            <MiniCalendar
+              month={month}
+              onMonthChange={setMonth}
+              selectedKey={selectedDateKey}
+              markedKeys={markedKeys}
+              onSelect={handleDateSelect}
+            />
+          </Card>
+
+          <Card as="section">
             <h2 className="text-base font-bold text-slate-900">Status Breakdown</h2>
             <p className="text-xs text-slate-500">All appointments across {statusTotal} records</p>
 
@@ -247,7 +317,7 @@ function ManageOverview() {
                 to="/dashboard/manage-appointments"
                 className="flex items-center justify-between rounded-xl border border-slate-200 bg-surface-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
               >
-                Manage Appointments
+                All Appointments
                 <ArrowRight className="h-4 w-4" />
               </Link>
               {isAdmin ? (

@@ -1,34 +1,34 @@
 import { useEffect, useState } from 'react'
-import Card from '../../components/ui/Card'
-import Skeleton from '../../components/ui/Skeleton'
-import PageHeader from '../../components/ui/PageHeader'
-import Badge from '../../components/ui/Badge'
+import { Mail, Phone, Plus } from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
-import Modal from '../../components/ui/Modal'
-import InputField from '../../components/ui/InputField'
+import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
+import Card from '../../components/ui/Card'
 import IconButton from '../../components/ui/IconButton'
+import InputField from '../../components/ui/InputField'
+import Modal from '../../components/ui/Modal'
+import PageHeader from '../../components/ui/PageHeader'
+import SearchInput from '../../components/ui/SearchInput'
+import Skeleton from '../../components/ui/Skeleton'
 import { actionIcons } from '../../components/ui/icons'
+import { createDoctor, getDoctors, setDoctorServices } from '../../services/adminService'
 import { getServices } from '../../services/serviceService'
-import { getDoctors, createDoctor, setDoctorServices } from '../../services/adminService'
 
 const emptyForm = { name: '', specialty: '', email: '', phone: '', password: '' }
-const plusIcon = 'M12 4v16m8-8H4'
 
 function ManageDoctors() {
   const [doctors, setDoctors] = useState([])
   const [services, setServices] = useState([])
+  const [search, setSearch] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
-  // Naya doctor add karne wala form
   const [showAdd, setShowAdd] = useState(false)
   const [formData, setFormData] = useState(emptyForm)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
-  // Doctor ko services dene wala popup
   const [serviceTarget, setServiceTarget] = useState(null)
   const [selectedIds, setSelectedIds] = useState([])
   const [isSavingServices, setIsSavingServices] = useState(false)
@@ -140,63 +140,76 @@ function ManageDoctors() {
     }
   }
 
+  const query = search.trim().toLowerCase()
+  const filteredDoctors = doctors.filter((doctor) =>
+    `${doctor.name} ${doctor.specialty} ${doctor.email}`.toLowerCase().includes(query)
+  )
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader title="Manage Doctors" subtitle="Add doctors and choose which services each one offers.">
-        <Button type="button" onClick={openAdd}>
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d={plusIcon} />
-          </svg>
-          Add Doctor
-        </Button>
+    <div>
+      <PageHeader title="Doctor Directory" subtitle="Add doctors and assign which services each one offers.">
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search doctors..." />
+          <Button type="button" onClick={openAdd}>
+            <Plus className="h-4 w-4" />
+            Add Doctor
+          </Button>
+        </div>
       </PageHeader>
 
       {isLoading ? (
-        <ul className="mt-5 space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton as="li" key={i} className="h-20" />
+        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-48" />
           ))}
-        </ul>
+        </div>
       ) : loadError ? (
         <div className="mt-5 rounded-2xl border border-danger-200 bg-danger-50 p-8 text-center text-sm text-danger-600">
           {loadError}
         </div>
-      ) : doctors.length === 0 ? (
+      ) : filteredDoctors.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
-          No doctors yet. Add the first one.
+          {doctors.length === 0 ? 'No doctors yet. Add the first one.' : 'No doctors match your search.'}
         </div>
       ) : (
-        <ul className="mt-5 space-y-3">
-          {doctors.map((doctor) => (
-            <Card
-              as="li"
-              key={doctor.id}
-              padding="sm"
-              interactive
-              className="flex flex-wrap items-center gap-4"
-            >
-              <Avatar name={doctor.name} />
+        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredDoctors.map((doctor) => (
+            <Card key={doctor.id} padding="md" interactive className="flex flex-col justify-between">
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={doctor.name} />
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-bold text-slate-900">{doctor.name}</h3>
+                      <p className="truncate text-xs font-medium text-primary-600">{doctor.specialty}</p>
+                    </div>
+                  </div>
+                </div>
 
-              <div className="min-w-0 flex-1 basis-44">
-                <p className="truncate text-sm font-semibold text-slate-800">{doctor.name}</p>
-                <p className="truncate text-xs text-slate-500">{doctor.specialty}</p>
+                <div className="mt-4 space-y-1.5 rounded-xl bg-surface-50 p-3 text-xs text-slate-600">
+                  <p className="flex items-center gap-2 truncate">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{doctor.email}</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span>{doctor.phone}</span>
+                  </p>
+                </div>
               </div>
 
-              <div className="min-w-0 flex-1 basis-48">
-                <p className="truncate text-sm text-slate-700">{doctor.email}</p>
-                <p className="truncate text-xs text-slate-500">{doctor.phone}</p>
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                <Badge variant={doctor.serviceIds.length > 0 ? 'primary' : 'warning'} dot>
+                  {doctor.serviceIds.length > 0
+                    ? `${doctor.serviceIds.length} ${doctor.serviceIds.length === 1 ? 'service' : 'services'}`
+                    : 'No services'}
+                </Badge>
+
+                <IconButton icon={actionIcons.list} label="Manage services" onClick={() => openServices(doctor)} />
               </div>
-
-              <Badge variant={doctor.serviceIds.length > 0 ? 'primary' : 'warning'}>
-                {doctor.serviceIds.length > 0
-                  ? `${doctor.serviceIds.length} ${doctor.serviceIds.length === 1 ? 'service' : 'services'}`
-                  : 'No services'}
-              </Badge>
-
-              <IconButton icon={actionIcons.list} label="Manage services" onClick={() => openServices(doctor)} />
             </Card>
           ))}
-        </ul>
+        </div>
       )}
 
       {showAdd && (
@@ -287,10 +300,11 @@ function ManageDoctors() {
               return (
                 <label
                   key={service.id}
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors ${checked
-                    ? 'border-primary-500 bg-primary-50 text-primary-700'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                    }`}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
+                    checked
+                      ? 'border-primary-500 bg-primary-50 text-primary-700'
+                      : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
                   <input
                     type="checkbox"

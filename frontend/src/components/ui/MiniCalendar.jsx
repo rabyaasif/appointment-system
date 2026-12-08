@@ -3,7 +3,7 @@ import { WEEKDAYS, fromKey, getMonthGrid, monthLabel, toKey } from '../../utils/
 
 // Mahine ka chhota calendar. Chuna hua hafta halke rang mein, chuna hua din gehre rang mein.
 // markedKeys: wo dino ki set jin mein appointments hain (chhota nuqta lagta hai)
-function MiniCalendar({ month, onMonthChange, selectedKey, weekKeys, markedKeys, onSelect }) {
+function MiniCalendar({ month, onMonthChange, selectedKey, weekKeys = [], markedKeys = new Set(), onSelect }) {
   const todayKey = toKey(new Date())
   const grid = getMonthGrid(month)
   const rows = Array.from({ length: 6 }, (_, r) => grid.slice(r * 7, r * 7 + 7))

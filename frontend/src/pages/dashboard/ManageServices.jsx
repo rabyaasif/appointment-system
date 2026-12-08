@@ -1,38 +1,29 @@
 import { useEffect, useState } from 'react'
-import InputField from '../../components/ui/InputField'
-import SelectField from '../../components/ui/SelectField'
+import { Clock, Plus } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import Skeleton from '../../components/ui/Skeleton'
-import PageHeader from '../../components/ui/PageHeader'
-import Textarea from '../../components/ui/Textarea'
-import Modal from '../../components/ui/Modal'
 import IconButton from '../../components/ui/IconButton'
+import InputField from '../../components/ui/InputField'
+import Modal from '../../components/ui/Modal'
+import PageHeader from '../../components/ui/PageHeader'
+import SelectField from '../../components/ui/SelectField'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
+import Textarea from '../../components/ui/Textarea'
 import { actionIcons } from '../../components/ui/icons'
 import { categories, categoryMeta } from '../../data/services'
+import { createService, deleteService, updateService } from '../../services/adminService'
 import { getServices } from '../../services/serviceService'
-import { createService, updateService, deleteService } from '../../services/adminService'
 
 const categoryOptions = categories.filter((item) => item !== 'All')
 const emptyForm = { name: '', category: '', duration: '', price: '', description: '' }
-
-function Icon({ path, className = 'h-5 w-5' }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d={path} />
-    </svg>
-  )
-}
-
-const plusIcon = 'M12 4v16m8-8H4'
-const clockIcon = 'M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z'
 
 function ManageServices() {
   const [services, setServices] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [activeCategory, setActiveCategory] = useState('All')
 
-  // editing: null (band), { id: null } (naya), { id: 5 } (edit)
   const [editing, setEditing] = useState(null)
   const [formData, setFormData] = useState(emptyForm)
   const [errors, setErrors] = useState({})
@@ -160,63 +151,86 @@ function ManageServices() {
     }
   }
 
+  const countFor = (cat) =>
+    cat === 'All' ? services.length : services.filter((s) => s.category === cat).length
+
+  const visibleServices =
+    activeCategory === 'All' ? services : services.filter((s) => s.category === activeCategory)
+
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader title="Manage Services" subtitle="Add, edit or remove the services patients can book.">
         <Button type="button" onClick={openAdd}>
-          <Icon path={plusIcon} className="h-4 w-4" />
+          <Plus className="h-4 w-4" />
           Add Service
         </Button>
       </PageHeader>
 
+      <Tabs
+        items={categories}
+        active={activeCategory}
+        onChange={setActiveCategory}
+        getCount={isLoading ? undefined : countFor}
+        className="mt-4"
+      />
+
       {isLoading ? (
-        <ul className="mt-5 space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton as="li" key={i} className="h-20" />
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-48" />
           ))}
-        </ul>
+        </div>
       ) : loadError ? (
         <div className="mt-5 rounded-2xl border border-danger-200 bg-danger-50 p-8 text-center text-sm text-danger-600">
           {loadError}
         </div>
-      ) : services.length === 0 ? (
+      ) : visibleServices.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
-          No services yet. Add the first one.
+          No services in this category yet.
         </div>
       ) : (
-        <ul className="mt-5 space-y-3">
-          {services.map((service) => {
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleServices.map((service) => {
             const meta = categoryMeta[service.category] ?? categoryMeta.General
             return (
-              <Card as="li" key={service.id} padding="sm" interactive className="flex flex-wrap items-center gap-4">
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${meta.soft}`}>
-                  <Icon path={meta.icon} />
+              <Card key={service.id} padding="none" interactive className="flex flex-col overflow-hidden">
+                <div className={`h-1.5 w-full bg-linear-to-r ${meta.gradient}`} />
+
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${meta.soft}`}>
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d={meta.icon} />
+                      </svg>
+                    </div>
+
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${meta.badge}`}>
+                      {service.category}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3 text-base font-bold text-slate-900">{service.name}</h3>
+                  <p className="mt-1 line-clamp-2 text-sm text-slate-500">{service.description}</p>
                 </div>
 
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="truncate text-sm font-semibold text-slate-800">{service.name}</p>
-                  <p className="truncate text-xs text-slate-500">{service.description}</p>
-                </div>
+                <div className="flex items-center justify-between border-t border-slate-100 bg-surface-50 px-5 py-3">
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">Rs {service.price.toLocaleString()}</p>
+                    <p className="flex items-center gap-1 text-xs text-slate-500">
+                      <Clock className="h-3 w-3" />
+                      {service.duration} min
+                    </p>
+                  </div>
 
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${meta.badge}`}>
-                  {service.category}
-                </span>
-
-                <p className="flex w-20 items-center gap-1 text-xs text-slate-500">
-                  <Icon path={clockIcon} className="h-3.5 w-3.5" />
-                  {service.duration} min
-                </p>
-
-                <p className="w-24 text-sm font-bold text-slate-800">Rs {service.price.toLocaleString()}</p>
-
-                <div className="flex gap-2">
-                  <IconButton icon={actionIcons.edit} label="Edit" onClick={() => openEdit(service)} />
-                  <IconButton icon={actionIcons.trash} label="Delete" variant="danger" onClick={() => openDelete(service)} />
+                  <div className="flex gap-2">
+                    <IconButton icon={actionIcons.edit} label="Edit" onClick={() => openEdit(service)} />
+                    <IconButton icon={actionIcons.trash} label="Delete" variant="danger" onClick={() => openDelete(service)} />
+                  </div>
                 </div>
               </Card>
             )
           })}
-        </ul>
+        </div>
       )}
 
       {editing && (

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { CalendarDays } from 'lucide-react'
+import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import Skeleton from '../../components/ui/Skeleton'
 import PageHeader from '../../components/ui/PageHeader'
 import SelectField from '../../components/ui/SelectField'
+import Skeleton from '../../components/ui/Skeleton'
 import { getSchedule, saveSchedule } from '../../services/doctorService'
 
 // Hafte ki tarteeb Monday se Sunday (Sunday ka number 0 hai)
@@ -108,57 +110,93 @@ function MySchedule() {
   const workingDays = WEEK.filter(({ day }) => rows[day].enabled).length
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <PageHeader
-        title="My Schedule"
-        subtitle="Choose the days and hours you are available. Appointments already booked are not affected."
-      />
+        title="Weekly Availability"
+        subtitle="Set the days and hours patients can book with you. Existing appointments stay unaffected."
+      >
+        {!isLoading && !loadError && (
+          <Button type="button" onClick={handleSave} isLoading={isSaving} loadingText="Saving...">
+            Save Schedule
+          </Button>
+        )}
+      </PageHeader>
 
       {loadError ? (
         <div className="mt-5 rounded-2xl border border-danger-200 bg-danger-50 p-8 text-center text-sm text-danger-600">
           {loadError}
         </div>
       ) : isLoading ? (
-        <ul className="mt-5 space-y-3">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton as="li" key={i} className="h-16" />
+            <Skeleton key={i} className="h-28" />
           ))}
-        </ul>
+        </div>
       ) : (
         <>
-          <ul className="mt-5 space-y-3">
+          <Card padding="sm" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                <CalendarDays className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  Working {workingDays} {workingDays === 1 ? 'day' : 'days'} a week
+                </p>
+                {message ? (
+                  <p className="text-xs font-medium text-success-600">{message}</p>
+                ) : saveError ? (
+                  <p className="text-xs font-medium text-danger-500">{saveError}</p>
+                ) : (
+                  <p className="text-xs text-slate-500">Toggle any day on or off and pick 30-minute intervals.</p>
+                )}
+              </div>
+            </div>
+
+            <Badge variant={workingDays > 0 ? 'success' : 'warning'} dot>
+              {workingDays > 0 ? 'Active Schedule' : 'All Days Off'}
+            </Badge>
+          </Card>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {WEEK.map(({ day, name }) => {
               const row = rows[day]
               return (
-                <Card as="li" key={day} padding="sm">
-                  <div className="flex flex-wrap items-center gap-4">
+                <Card key={day} padding="none" className="overflow-hidden">
+                  <div
+                    className={`flex items-center justify-between border-b px-4 py-3 ${
+                      row.enabled ? 'border-primary-100 bg-primary-50/60' : 'border-slate-100 bg-surface-50'
+                    }`}
+                  >
+                    <p className={`text-sm font-bold ${row.enabled ? 'text-primary-900' : 'text-slate-500'}`}>
+                      {name}
+                    </p>
+
                     <button
                       type="button"
                       role="switch"
                       aria-checked={row.enabled}
                       aria-label={`${name} available`}
                       onClick={() => updateRow(day, { enabled: !row.enabled })}
-                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${row.enabled ? 'bg-linear-to-r from-primary-600 to-secondary-600' : 'bg-slate-200'
-                        }`}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
+                        row.enabled ? 'gradient-primary' : 'bg-slate-200'
+                      }`}
                     >
                       <span
-                        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${row.enabled ? 'translate-x-5' : ''
-                          }`}
+                        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
+                          row.enabled ? 'translate-x-5' : ''
+                        }`}
                       />
                     </button>
+                  </div>
 
-                    <p className={`w-28 text-sm font-semibold ${row.enabled ? 'text-slate-800' : 'text-slate-400'}`}>
-                      {name}
-                    </p>
-
+                  <div className="p-4">
                     {row.enabled ? (
-                      <div className="flex items-center gap-2">
+                      <div className="grid grid-cols-2 gap-3">
                         <SelectField
                           name={`start-${day}`}
-                          label={`${name} start time`}
-                          hideLabel
+                          label="Start"
                           size="sm"
-                          className="w-36"
                           value={row.start}
                           onChange={(e) => updateRow(day, { start: e.target.value })}
                         >
@@ -168,13 +206,10 @@ function MySchedule() {
                             </option>
                           ))}
                         </SelectField>
-                        <span className="text-sm text-slate-400">to</span>
                         <SelectField
                           name={`end-${day}`}
-                          label={`${name} end time`}
-                          hideLabel
+                          label="End"
                           size="sm"
-                          className="w-36"
                           value={row.end}
                           onChange={(e) => updateRow(day, { end: e.target.value })}
                         >
@@ -186,30 +221,14 @@ function MySchedule() {
                         </SelectField>
                       </div>
                     ) : (
-                      <p className="text-sm text-slate-400">Day off</p>
+                      <p className="py-3 text-center text-sm text-slate-400">Day off — not accepting bookings</p>
                     )}
-                  </div>
 
-                  {errors[day] && <p className="mt-2 text-xs text-danger-500">{errors[day]}</p>}
+                    {errors[day] && <p className="mt-2 text-xs text-danger-500">{errors[day]}</p>}
+                  </div>
                 </Card>
               )
             })}
-          </ul>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="text-sm">
-              <p className="text-slate-500">
-                Working {workingDays} {workingDays === 1 ? 'day' : 'days'} a week
-              </p>
-              {message && <p className="mt-1 font-medium text-success-600">{message}</p>}
-              {saveError && <p className="mt-1 font-medium text-danger-500">{saveError}</p>}
-            </div>
-
-            <div className="w-full sm:w-52">
-              <Button fullWidth type="button" onClick={handleSave} isLoading={isSaving} loadingText="Saving...">
-                Save Schedule
-              </Button>
-            </div>
           </div>
         </>
       )}

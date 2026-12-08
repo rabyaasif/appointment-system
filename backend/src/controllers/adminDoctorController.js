@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import pool from '../config/db.js'
-import { validateDoctor, cleanPhone } from '../utils/validators.js'
+import { validateDoctor, validateDoctorFields, cleanPhone } from '../utils/validators.js'
 
 export async function listDoctors(req, res) {
   const [doctors] = await pool.execute(
@@ -115,4 +115,34 @@ export async function setDoctorServices(req, res) {
   }
 
   res.json({ success: true, message: 'Services updated', serviceIds: ids })
+}
+
+// Doctor ka naam, phone aur specialty update (email aur password yahan nahi badalte)
+export async function updateDoctor(req, res) {
+  const doctorId = Number(req.params.id)
+  if (!Number.isInteger(doctorId) || doctorId < 1) {
+    return res.status(400).json({ success: false, message: 'Invalid doctor' })
+  }
+
+  const body = req.body ?? {}
+  const errors = validateDoctorFields(body)
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({ success: false, message: 'Please fix the errors below', errors })
+  }
+
+  const [doctors] = await pool.execute("SELECT id FROM users WHERE id = ? AND role = 'doctor'", [doctorId])
+  if (doctors.length === 0) {
+    return res.status(404).json({ success: false, message: 'Doctor not found' })
+  }
+
+  const name = body.name.trim()
+  const phone = cleanPhone(body.phone)
+  const specialty = body.specialty.trim()
+
+  await pool.execute(
+    "UPDATE users SET name = ?, phone = ?, specialty = ? WHERE id = ? AND role = 'doctor'",
+    [name, phone, specialty, doctorId]
+  )
+
+  res.json({ success: true, message: 'Doctor updated', doctor: { id: doctorId, name, phone, specialty } })
 }

@@ -4,11 +4,13 @@ import { ArrowRight, Calendar, CalendarPlus, CheckCircle2, Clock, Stethoscope } 
 import Avatar from '../../components/ui/Avatar'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
+import MiniCalendar from '../../components/ui/MiniCalendar'
 import PageHeader from '../../components/ui/PageHeader'
 import Skeleton from '../../components/ui/Skeleton'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useAuth } from '../../hooks/useAuth'
 import { getMyAppointments } from '../../services/appointmentService'
+import { toKey } from '../../utils/calendar'
 import { formatDate, todayKey } from '../../utils/format'
 
 function getGreeting() {
@@ -25,6 +27,8 @@ function Overview() {
   const [appointments, setAppointments] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [month, setMonth] = useState(() => new Date())
+  const [selectedDateKey, setSelectedDateKey] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -50,6 +54,20 @@ function Overview() {
     .filter((a) => (a.status === 'pending' || a.status === 'confirmed') && a.date >= today)
     .reverse()
   const next = upcoming[0]
+
+  const markedKeys = new Set(
+    appointments.filter((a) => a.status !== 'cancelled').map((a) => a.date)
+  )
+
+  const handleDateSelect = (date) => {
+    const key = toKey(date)
+    setSelectedDateKey((prev) => (prev === key ? '' : key))
+    setMonth(date)
+  }
+
+  const displayedAppointments = selectedDateKey
+    ? appointments.filter((a) => a.date === selectedDateKey)
+    : upcoming.slice(0, 5)
 
   const stats = [
     {
@@ -118,18 +136,34 @@ function Overview() {
           </div>
 
           <Card as="section" padding="none">
-            <div className="flex items-center justify-between border-b border-accent-200 px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent-200 px-6 py-4">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Upcoming Schedule</h2>
-                <p className="text-xs text-slate-500">Your next pending and confirmed visits</p>
+                <h2 className="text-base font-bold text-slate-900">
+                  {selectedDateKey ? `Visits on ${formatDate(selectedDateKey)}` : 'Upcoming Schedule'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {selectedDateKey
+                    ? 'Click the date again or reset to view all upcoming visits'
+                    : 'Your next pending and confirmed visits'}
+                </p>
               </div>
-              <Link
-                to="/dashboard/appointments"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline"
-              >
-                View all
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              {selectedDateKey ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDateKey('')}
+                  className="text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline"
+                >
+                  Show upcoming
+                </button>
+              ) : (
+                <Link
+                  to="/dashboard/appointments"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline"
+                >
+                  View all
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
 
             {isLoading ? (
@@ -140,16 +174,18 @@ function Overview() {
               </div>
             ) : loadError ? (
               <p className="px-6 py-8 text-center text-sm text-danger-600">{loadError}</p>
-            ) : upcoming.length === 0 ? (
+            ) : displayedAppointments.length === 0 ? (
               <div className="px-6 py-10 text-center">
-                <p className="text-sm text-slate-500">No upcoming appointments booked yet.</p>
+                <p className="text-sm text-slate-500">
+                  {selectedDateKey ? 'No appointments on this date.' : 'No upcoming appointments booked yet.'}
+                </p>
                 <Button as={Link} to="/dashboard/book" className="mt-4">
                   Book Appointment
                 </Button>
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
-                {upcoming.slice(0, 5).map((item) => (
+                {displayedAppointments.map((item) => (
                   <li key={item.id} className="flex flex-wrap items-center gap-4 px-6 py-4 transition-colors hover:bg-surface-50">
                     <Avatar name={item.doctor} size="sm" />
 
@@ -217,6 +253,31 @@ function Overview() {
           </section>
 
           <Card>
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Your Calendar</p>
+              {selectedDateKey && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDateKey('')
+                    setMonth(new Date())
+                  }}
+                  className="text-xs font-semibold text-primary-600 hover:underline"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <MiniCalendar
+              month={month}
+              onMonthChange={setMonth}
+              selectedKey={selectedDateKey}
+              markedKeys={markedKeys}
+              onSelect={handleDateSelect}
+            />
+          </Card>
+
+          <Card>
             <h2 className="text-sm font-bold text-slate-900">Quick Links</h2>
             <div className="mt-3 space-y-2">
               <Link
@@ -231,13 +292,6 @@ function Overview() {
                 className="flex items-center justify-between rounded-xl border border-slate-200 bg-surface-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
               >
                 New Booking
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/dashboard/appointments"
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-surface-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
-              >
-                Appointment History
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
